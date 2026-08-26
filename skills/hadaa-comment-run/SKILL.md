@@ -18,6 +18,11 @@ description: Run one LinkedIn commenting session for Hadaa - AI Landscape Design
 One run = **four drafted comments, four open tabs, zero posted.** The human clicks Post.
 Never click Post, Submit, or Reply. That click is the user's, always.
 
+**Work one post at a time.** Find a single post, qualify it, draft into its own tab, then go
+find the next — do not harvest a big candidate pile up front. The old batch-of-25 harvest burned
+most of a run's tokens on posts that were never used. Pull the next candidate only when you need
+one, and stop the moment four are placed.
+
 ## Before anything
 
 Load the browser tools in ONE ToolSearch call:
@@ -32,15 +37,22 @@ If the user attached `hadaa-comment-log.json` from a previous run, read it first
 `recent_authors` (7-day cooldown), `opening_words` (14-day blacklist), `angle_counts`
 (last 50) and `ngrams` (last 200 comments). Without it, run fresh and say so.
 
-## Stage 1 — Harvest
+## The loop
 
-Work in one scratch tab. Pull candidates from these sources, in this order, until you have
-25+ raw candidates:
+Repeat the cycle below until **four comments are drafted and placed** (or the sources run dry).
+Each pass handles exactly one post start to finish: find → qualify → score → draft → gate →
+place. Only reach for a new candidate when the current one is discarded or done. Track the
+running Track A / Track B split as you go (target 2–3 A, 1–2 B; never four of one track).
+
+### Step 1 — Find the next candidate
+
+Keep one scratch tab for browsing sources. Pull candidates from these sources, in this order,
+and take them **one at a time** — read the next post, don't scrape the whole page:
 
 | Source | URL |
 |---|---|
 | Followed-company feed (Track A) | `linkedin.com/company/111713423/admin/feed/following/` |
-| Recent content search | `linkedin.com/search/results/content/?keywords=<kw>&sortBy="date_posted"&datePosted="past-24h"` |
+| Recent content search | `linkedin.com/search/results/content/?keywords=<kw>&sortBy="date_posted"&datePosted="past-week"` |
 | Seed watchlist | each author's `/recent-activity/all/` |
 
 Track A keywords: `landscape design`, `landscape architecture`, `hardscape`, `planting plan`,
@@ -48,16 +60,21 @@ Track A keywords: `landscape design`, `landscape architecture`, `hardscape`, `pl
 Track B keywords: `backyard makeover`, `curb appeal`, `front yard`, `garden design`,
 `xeriscape`, `yard renovation`.
 
-Extract per post with `javascript_tool`: activity URN, author name, author headline,
-follower count, caption, whether it carries an image or video, age, reaction count, comment count.
-**Strip `=`, `&`, `?` from any string you return** — the extension blocks tool output that
-looks like query-string data, and LinkedIn URNs and captions trip it constantly.
+Extract for the one post you're looking at with `javascript_tool`: activity URN, author name,
+author headline, follower count, caption, whether it carries an image or video, age, reaction
+count, comment count. **Strip `=`, `&`, `?` from any string you return** — the extension blocks
+tool output that looks like query-string data, and LinkedIn URNs and captions trip it constantly.
 
-## Stage 2 — Qualify (hard kill, no exceptions)
+The search window is now **past-week**, and a post up to **three days old is still fair game**.
+Prefer fresher when you have a choice, but don't burn time hunting for a sub-8-hour post — an
+older post with a critiquable image and an author who answers back is worth more than a fresh one
+with nothing to grip.
 
-Drop the post if ANY is true:
+### Step 2 — Qualify (hard kill, no exceptions)
 
-- Older than 18 hours, or 40+ comments already
+Drop the post and return to Step 1 if ANY is true:
+
+- **Older than 3 days (72h)**, or 60+ comments already
 - Author appears in `recent_authors` (commented within 7 days)
 - **No image or video** — Beat 1 has nothing to grip
 - Interior design, home staging interiors, or architecture with no exterior in frame
@@ -69,29 +86,30 @@ Drop the post if ANY is true:
 - Non-English, or caption under 120 characters
 - Engagement-pod signature: 3+ of the same names across the last 20 threads
 
-## Stage 3 — Score and pick four
+### Step 3 — Score (needs ≥7 of 11)
 
 | Signal | Weight | Test |
 |---|---|---|
 | ICP fit | ×3 | A: headline has landscape designer/architect/contractor/hardscape/irrigation/nursery/grounds/arborist. B: post is about the author's own exterior property |
 | Geography | ×2 | US, CA, UK, IE, AU, NZ, UAE |
 | Critiquable artifact | ×2 | Render, plan, before/after, or site photo |
-| Momentum | ×2 | Under 8h old, 5–40 reactions, under 15 comments |
+| Momentum | ×2 | Under 3 days old, 5–60 reactions, under 30 comments |
 | Author answers back | ×1 | Replied to ≥2 commenters on their last 3 posts |
 | Audience size | ×1 | 1k–50k followers |
 
-Score ≥7 of 11 to qualify. **Take the top four: 2–3 Track A, 1–2 Track B.** Never four of one
-track. If fewer than four clear the bar, open fewer tabs and say why — a thin day is a real
-result, not a failure to hide.
+Score the post as soon as it passes Step 2. **Under 7 → discard and go back to Step 1.** Also
+skip it if taking it would break the track balance (e.g. you already have three Track A placed —
+hold out for a Track B). Only when it clears the bar and fits the balance do you spend a tab on it.
 
-## Stage 4 — Draft
+### Step 4 — Draft
 
-For each of the four, open its own tab (`tabs_create_mcp`, then navigate to
-`linkedin.com/feed/update/urn:li:activity:<id>/`).
+Open the post in its **own** tab (`tabs_create_mcp`, then navigate to
+`linkedin.com/feed/update/urn:li:activity:<id>/`). The scratch browsing tab stays where it is so
+you can resume Step 1 from the same spot afterward.
 
 **Look at the image.** Take a screenshot of the post and read it yourself. A draft written from
 the caption alone hedges, and hedging is what makes a comment sound generated. If you cannot
-see a specific element in the image, SKIP the post and pick the next-highest scorer.
+see a specific element in the image, discard this post, close its tab, and go back to Step 1.
 
 Assign ONE angle, chosen from what is actually visible — never round-robin:
 
@@ -139,19 +157,20 @@ last 200 comments
 - Use BOQ or trade jargon on Track B, or condescend to a homeowner
 - Mention a competitor
 
-## Stage 5 — Gate
+### Step 5 — Gate
 
-Re-read each draft cold, as if you hadn't written it, and check all eleven:
+Re-read this draft cold, as if you hadn't written it, and check all eleven:
 specific · grounded in the image · 380–560 chars · no banned tokens · no off-brand vocabulary ·
 no question · no praise opener · register matches track · the four hard rules hold ·
 novel against recent n-grams · could NOT have been written from the caption alone.
 
-Any failure → discard and pick the next post. **Do not retry the same post.** A retry loop is
-how you post the third-best version of something that should have been skipped.
+Any failure → discard, close this tab, and go back to Step 1 for a different post. **Do not
+retry the same post.** A retry loop is how you post the third-best version of something that
+should have been skipped.
 
-## Stage 6 — Place the draft, do not post
+### Step 6 — Place the draft, do not post
 
-On each tab:
+In this post's tab:
 
 1. Screenshot. Find the comment box.
 2. **Check the commenting identity.** The box must say *Comment as Hadaa - AI Landscape Design*.
@@ -162,7 +181,12 @@ On each tab:
 4. Screenshot to confirm the text landed and the identity is still Hadaa.
 5. **Stop.** Do not press Enter, do not click Post.
 
-Leave all four tabs open. Close nothing.
+Leave the tab open. Count this comment toward the four, update the running track split, then
+**return to Step 1 for the next post.** Close nothing until the run ends.
+
+Once four comments are placed (or the sources are exhausted), stop the loop and go to Stage 7.
+If fewer than four cleared the bar, that's a real result — report the honest count and why,
+don't lower the bar to hit four.
 
 ## Stage 7 — Report
 
