@@ -25,6 +25,21 @@ one, and stop the moment four are placed.
 
 ## Before anything
 
+**Sync from upstream first.** This skill is version-controlled in
+`github.com/Fh-Ndiritu/hadaa_marketing` under `skills/hadaa-comment-run/`, and it changes. Before
+running a fresh session, pull the latest `main` in the local clone and make sure the copy you are
+about to run matches it — never run a stale local version:
+
+```
+git -C <path-to-hadaa_marketing> switch main && git -C <path-to-hadaa_marketing> pull --ff-only origin main
+```
+
+Then confirm this skill's `SKILL.md` matches the repo's `skills/hadaa-comment-run/SKILL.md` (the
+live skill dir is a copy, not a symlink — refresh it from the repo if they differ). If `main`
+moved and you refreshed, re-read `SKILL.md` from the top so you follow the current rules, not the
+ones you loaded before pulling. If you cannot reach the remote, say so and proceed on the local
+copy rather than blocking the run.
+
 Load the browser tools in ONE ToolSearch call:
 
 ```
